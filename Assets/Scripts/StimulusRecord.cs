@@ -17,4 +17,6 @@ public class StimulusRecord
     public float Trans_Ud { get; set; } = 0.0f;
     [Optional]
     public float Scale { get; set; } = 1.0f;
+    [Optional]
+    public float? Platform { get; set; } = null;
 }

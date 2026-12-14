@@ -40,6 +40,8 @@ public class MoveStim : MonoBehaviour
     public bool useTrigger;
     public string triggerInput;
     public float triggerThreshold;
+    // LabJack output channel for the optional "platform" stimulus column
+    public string voltOutput = "DAC0";
 
 
     // Keymaps
@@ -88,6 +90,7 @@ public class MoveStim : MonoBehaviour
     private float stimulusNum; // used to fetch stimulus file and record stim values
     private List<StimulusRecord> stimuli;
     private string currentStimulusPath;
+    private string lastPlatformWriteError;
 
     // Movement variables
     private bool stimRunning = false;
@@ -342,6 +345,10 @@ public class MoveStim : MonoBehaviour
                     scaler?.SetScale(stimuli[index].Scale);
 
                     stimRecord = stimuli[index];
+                    if (stimRecord.Platform.HasValue)
+                    {
+                        WritePlatform(stimRecord.Platform.Value);
+                    }
 
                     TrackMovement(movementData, elapsedTime, stimRecord);
                 }
@@ -361,7 +368,8 @@ public class MoveStim : MonoBehaviour
                 try
                 {
                     stimRunning = true;
-                    
+                    lastPlatformWriteError = null;
+
                     ClearMovementData(movementData);
 
                     // read stim file and store time and value in separate lists
@@ -432,6 +440,40 @@ public class MoveStim : MonoBehaviour
         {
             var manualElapsedTime = Time.realtimeSinceStartup - manualStartTime;
             TrackMovement(manualMovementData, manualElapsedTime, stimRecord);
+        }
+    }
+
+    private void WritePlatform(float value)
+    {
+        if (analogStim == null || analogStim.labJackReader == null)
+        {
+            LogPlatformWriteError("LabJack reader is not assigned.");
+            return;
+        }
+
+        if (!analogStim.labJackReader.IsConnected)
+        {
+            LogPlatformWriteError("LabJack is not connected.");
+            return;
+        }
+
+        try
+        {
+            analogStim.labJackReader.WriteName(voltOutput, value);
+            lastPlatformWriteError = null;
+        }
+        catch (LabJack.LJM.LJMException e)
+        {
+            LogPlatformWriteError($"Failed to write {voltOutput}: {e.Message}");
+        }
+    }
+
+    private void LogPlatformWriteError(string message)
+    {
+        if (message != lastPlatformWriteError)
+        {
+            Debug.LogError($"({stimulusName}) {message}");
+            lastPlatformWriteError = message;
         }
     }
 

@@ -29,9 +29,13 @@ This version is associated with a publication currently under review. The prepri
 Stimuli sets must be placed in `stimuli` directory where also the executable is located . For each set, create a folder with its name. Each set/folder can contain up to 9 stimuli files which correspond to the alphanumeric or numpad keys 1 to 9. The files must be called `vr_stim_<NUMBER>.csv` (e.g. `vr_stim_4.csv`). 
 The stimuli set can be selected at runtime for the room (numpad) and screen (number row). The 0 key stops the current running stimuli.
 
-Stimuli are CSV files and must start with a header `time,pitch,roll,yaw,trans_ap,trans_ml,trans_ud,scale`.
+Stimuli are CSV files and must start with a header such as `time,pitch,roll,yaw,trans_ap,trans_ml,trans_ud,scale,platform`.
 Each row contains the absolute time (in seconds), 3D rotation angles (in degree, relative to rotation center), 3D position (in meters, relative to world space position of screen or room) and local scale for all axes. You can specify any combination of columns and except `time`, all columns can be omitted.
 The rotation center is exactly 8.8 cm above the center of the floor markers for the screen or room.
+
+The optional `platform` column contains a voltage to write to the LabJack output configured by `Volt Output` on the corresponding `MoveStim` component (default `DAC0`). The LabJack reader must be assigned and connected. Each Unity update writes the selected row's value; an absent column or empty cell causes no write. The output is not reset when a stimulus stops or ends, so it may retain its last value. Ensure the voltage and output channel are appropriate for the connected equipment, and avoid competing writes from other stimuli or the LabJack function generator.
+
+Rows are selected by `floor(elapsed seconds * 1000)`, assuming one row per millisecond, rather than by looking up the `time` column. Unity frame timing means rows may be skipped or repeated; this is not hardware-timed output.
 
 The experiment data is written to the same directory from which the `.exe` was started in a folder called `vr_expt_data`. Output CSV files contain:
 - Timestamp in seconds
